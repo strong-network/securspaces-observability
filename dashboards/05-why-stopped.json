@@ -1,0 +1,1240 @@
+{
+  "uid": "ss-why-stopped",
+  "title": "SecurSpaces \u2013 Why did my workspace stop?",
+  "description": "One line per stop or restart of a workspace, with the cause and what to do about it.",
+  "tags": [
+    "securspaces"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "securspaces_url",
+        "label": "SecurSpaces URL",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_SECURSPACES_URL}",
+        "current": {
+          "value": "${VAR_SECURSPACES_URL}",
+          "text": "${VAR_SECURSPACES_URL}"
+        }
+      },
+      {
+        "name": "platform_pods",
+        "label": "Platform pod pattern",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_PLATFORM_PODS}",
+        "current": {
+          "value": "${VAR_PLATFORM_PODS}",
+          "text": "${VAR_PLATFORM_PODS}"
+        }
+      },
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "project",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /.*/)].{\"project\": projectName}"
+          },
+          "refId": "project"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "user",
+        "label": "User",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "user",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/)].{\"user\": ownerEmail}"
+          },
+          "refId": "user"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "wslist",
+        "label": "Workspaces in scope",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 2,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "wslist",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/) and $contains(ownerEmail, /^(${user:regex}|__none__)$/)].{\"pod\": \"ws-\" & workspaceId & \"-0\"}"
+          },
+          "refId": "wslist"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": null,
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "workspace",
+        "label": "Workspace",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "workspace",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/) and $contains(ownerEmail, /^(${user:regex}|__none__)$/)].{\"__text\": workspaceName & \" \u2013 \" & ownerEmail & \" (\" & state & \")\", \"__value\": \"ws-\" & workspaceId & \"-0\"}"
+          },
+          "refId": "workspace"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "allValue": null,
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "wsid",
+        "label": "Workspace ID",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 2,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "wsid",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(\"ws-\" & workspaceId & \"-0\", /^(${workspace:regex}|__none__)$/)].{\"id\": workspaceId}"
+          },
+          "refId": "wsid"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "allValue": null,
+        "regex": "",
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Selected workspace",
+      "collapsed": false,
+      "panels": [],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Stops in the selected range",
+      "description": "Times the workspace's pod was stopped by SecurSpaces, for any reason.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "count(sum by (t) (count_over_time({stream=\"kubernetes-events\"} | json | kind=\"StatefulSet\" | reason=\"SuccessfulDelete\" | regexp `Delete Pod (?P<pod>ws-\\d+-\\d+)` | pod=`$workspace` | label_format t=`{{ __timestamp__ | date \"2006-01-02T15:04:05\" }}` [$__range]))) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Paused by idle detection",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "count(sum by (t) (count_over_time({service_name=\"central-service\"} |= \"InactiveStatusCronJob\" | regexp `id: (?P<id>\\d+)` | label_format pod=`ws-{{.id}}-0` | pod=`$workspace` | regexp `time=\"(?P<t>[0-9T:-]+)Z\"` [$__range]))) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Evictions",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | kind=\"Pod\" | reason=~\"Evicted\" | label_format pod=`{{.name}}` | pod=`$workspace` | label_format t=`{{ __timestamp__ | date \"2006-01-02T15:04:05\" }}` [$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Out-of-memory kills",
+      "description": "A process in the workspace used more memory than was available and was killed. The pod may keep running.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(container_oom_events_total{pod=\"$workspace\"}[$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Crashes (container restarts)",
+      "description": "The workspace or sidecar container exited and Kubernetes restarted it inside the same pod.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{pod=\"$workspace\"}[$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Platform service restarts",
+      "description": "Restarts of the SecurSpaces workspace API (each replica counts once), for example during an upgrade. Open IDE and SSH sessions can disconnect; workspaces keep running.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "count(sum by (t) (count_over_time({service_name=\"workspace-api\"} |= \"Starting Workspace Service Initialization\" | regexp `time=\"(?P<t>[0-9T:-]+)Z\"` [$__range]))) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Why it stopped",
+      "description": "Each row is one stop. 'Stopped or restarted by a user, an admin or SecurSpaces' means the pod was deleted without idle detection; the platform doesn't record who did it. Times are UTC.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "label_replace(label_replace(count by (t) (sum by (t) (count_over_time({service_name=\"central-service\"} |= \"InactiveStatusCronJob\" | regexp `id: (?P<id>\\d+)` | label_format pod=`ws-{{.id}}-0` | pod=`$workspace` | regexp `time=\"(?P<t>[0-9T:-]+)Z\"` [$__range]))), \"cause\", \"Paused by idle detection\", \"\", \"\"), \"advice\", \"No user activity for the idle period. Agents and long jobs don't count as activity. Ask an admin about Bypass Schedule.\", \"\", \"\")",
+          "legendFormat": "",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "label_replace(label_replace(count by (t) (sum by (t) (count_over_time({stream=\"kubernetes-events\"} | json | kind=\"StatefulSet\" | reason=\"SuccessfulDelete\" | regexp `Delete Pod (?P<pod>ws-\\d+-\\d+)` | pod=`$workspace` | label_format t=`{{ __timestamp__ | date \"2006-01-02T15:04:05\" }}` [$__range])) unless on (t) sum by (t) (count_over_time({service_name=\"central-service\"} |= \"InactiveStatusCronJob\" | regexp `id: (?P<id>\\d+)` | label_format pod=`ws-{{.id}}-0` | pod=`$workspace` | regexp `time=\"(?P<t>[0-9T:-]+)Z\"` [$__range]))), \"cause\", \"Stopped or restarted by a user, an admin or SecurSpaces\", \"\", \"\"), \"advice\", \"Not idle detection: a manual pause or stop, a settings or image change, or a platform action. SecurSpaces doesn't log who.\", \"\", \"\")",
+          "legendFormat": "",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "label_replace(label_replace(count by (t) (sum by (t) (count_over_time({stream=\"kubernetes-events\"} | json | kind=\"Pod\" | reason=~\"Evicted\" | label_format pod=`{{.name}}` | pod=`$workspace` | label_format t=`{{ __timestamp__ | date \"2006-01-02T15:04:05\" }}` [$__range]))), \"cause\", \"Evicted by Kubernetes\", \"\", \"\"), \"advice\", \"Usually a full /strong volume (1 GiB) or a node short of disk or memory. See the event message.\", \"\", \"\")",
+          "legendFormat": "",
+          "queryType": "instant"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "label_replace(label_replace(count by (t) (sum by (t) (count_over_time({stream=\"kubernetes-events\"} | json | kind=\"Pod\" | reason=~\"NodeNotReady|TaintManagerEviction|NodeShutdown|Preempting|Shutdown\" | label_format pod=`{{.name}}` | pod=`$workspace` | label_format t=`{{ __timestamp__ | date \"2006-01-02T15:04:05\" }}` [$__range]))), \"cause\", \"Node problem\", \"\", \"\"), \"advice\", \"The node became unavailable or was shut down. Nothing the user did.\", \"\", \"\")",
+          "legendFormat": "",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When (UTC)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cause"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 380
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Paused by idle detection": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "Stopped or restarted by a user, an admin or SecurSpaces": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Evicted by Kubernetes": {
+                        "color": "red",
+                        "index": 2
+                      },
+                      "Node problem": {
+                        "color": "orange",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "When (UTC)",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {}
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "t": 0,
+              "cause": 1,
+              "advice": 2
+            },
+            "renameByName": {
+              "t": "When (UTC)",
+              "cause": "Cause",
+              "advice": "What it means"
+            }
+          }
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Out-of-memory kills and crashes over time",
+      "description": "These don't always stop the workspace, but they kill running processes and can drop IDE and SSH sessions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(container_oom_events_total{pod=\"$workspace\"}[5m]))",
+          "legendFormat": "out-of-memory kills"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{pod=\"$workspace\"}[5m]))",
+          "legendFormat": "container crashes"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            },
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 6
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Details: SecurSpaces and Kubernetes messages around the stops",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{service_name=\"central-service\"} |= \"$wsid\" |~ \"InactiveStatusCronJob|state PAUSED|Resuming workspace\" | line_format `[SecurSpaces] {{ __line__ }}`",
+          "legendFormat": "",
+          "queryType": "range"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{stream=\"kubernetes-events\"} |= \"$workspace\" | json | reason=~\"SuccessfulDelete|Evicted|Killing|NodeNotReady|TaintManagerEviction|Preempting|OOMKilling\" | line_format \"[Kubernetes] {{.reason}}: {{.msg}}\"",
+          "legendFormat": "",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "row",
+      "title": "All workspaces in the selected project and user",
+      "collapsed": false,
+      "panels": [],
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Stops per workspace, by cause",
+      "description": "Stops per workspace and cause in the selected range, from the recording-rule metrics (stops since 11 Dec 2026). Many idle pauses on one workspace often means it runs agents or long jobs that idle detection doesn't see.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (sum_over_time(securspaces:workspace_stops:idle_1m{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (sum_over_time(securspaces:workspace_stops:other_1m{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (sum_over_time(securspaces:workspace_stops:evicted_1m{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (sum_over_time(securspaces:workspace_stops:node_1m{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (increase(container_oom_events_total{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Paused by idle detection"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stopped by user, admin or SecurSpaces"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Evicted"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node problem"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Out-of-memory kills"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Crashes"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops in total"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Stops in total",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "pod": "Workspace pod",
+              "Value #A": "Paused by idle detection",
+              "Value #B": "Stopped by user, admin or SecurSpaces",
+              "Value #C": "Evicted",
+              "Value #D": "Node problem",
+              "Value #E": "Out-of-memory kills",
+              "Value #F": "Crashes"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "Paused by idle detection",
+                "Stopped by user, admin or SecurSpaces",
+                "Evicted",
+                "Node problem"
+              ]
+            },
+            "alias": "Stops in total"
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Stops in total",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "fieldName": "Out-of-memory kills",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "fieldName": "Crashes",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 10
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Start here: is anything wrong?",
+      "url": "/d/ss-overview",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "tooltip": "SecurSpaces overview"
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "securspaces"
+      ],
+      "asDropdown": true,
+      "title": "SecurSpaces dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Platform restarts (maintenance, upgrades)",
+        "enable": true,
+        "iconColor": "yellow",
+        "datasource": {
+          "type": "loki",
+          "uid": "${DS_LOKI}"
+        },
+        "target": {
+          "refId": "M",
+          "expr": "{service_name=\"workspace-api\"} |= \"Starting Workspace Service Initialization\" | line_format \"SecurSpaces platform restarted\""
+        }
+      }
+    ]
+  },
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Metrics: kube-state-metrics, cAdvisor, kubelet, node-exporter, and the SecurSpaces recording rules",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Pod logs and Kubernetes events collected by Grafana Alloy",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_SECURSPACES_API",
+      "label": "Infinity",
+      "description": "Optional. Infinity data source with a bearer token for the SecurSpaces API; powers the Project and User filters",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    },
+    {
+      "name": "VAR_PLATFORM_PODS",
+      "type": "constant",
+      "label": "Platform pod name pattern",
+      "value": "release-.*",
+      "description": "Regex for the SecurSpaces platform pods: '<helm release name>-.*'"
+    },
+    {
+      "name": "VAR_SECURSPACES_URL",
+      "type": "constant",
+      "label": "SecurSpaces URL",
+      "value": "https://securspaces.example.com",
+      "description": "Base URL of your SecurSpaces deployment, without a trailing slash"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "11.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "loki",
+      "name": "Loki",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "yesoreyeram-infinity-datasource",
+      "name": "Infinity",
+      "version": ""
+    }
+  ]
+}

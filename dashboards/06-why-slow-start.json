@@ -1,0 +1,1176 @@
+{
+  "uid": "ss-why-slow-start",
+  "title": "SecurSpaces \u2013 Why is my workspace slow to start, or not starting?",
+  "description": "Start-up of one workspace, phase by phase, with the warnings Kubernetes raised while starting it.",
+  "tags": [
+    "securspaces"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "securspaces_url",
+        "label": "SecurSpaces URL",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_SECURSPACES_URL}",
+        "current": {
+          "value": "${VAR_SECURSPACES_URL}",
+          "text": "${VAR_SECURSPACES_URL}"
+        }
+      },
+      {
+        "name": "platform_pods",
+        "label": "Platform pod pattern",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_PLATFORM_PODS}",
+        "current": {
+          "value": "${VAR_PLATFORM_PODS}",
+          "text": "${VAR_PLATFORM_PODS}"
+        }
+      },
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "project",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /.*/)].{\"project\": projectName}"
+          },
+          "refId": "project"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "user",
+        "label": "User",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "user",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/)].{\"user\": ownerEmail}"
+          },
+          "refId": "user"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "wslist",
+        "label": "Workspaces in scope",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 2,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "wslist",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/) and $contains(ownerEmail, /^(${user:regex}|__none__)$/)].{\"pod\": \"ws-\" & workspaceId & \"-0\"}"
+          },
+          "refId": "wslist"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": null,
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "workspace",
+        "label": "Workspace",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "workspace",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__none__)$/) and $contains(ownerEmail, /^(${user:regex}|__none__)$/)].{\"__text\": workspaceName & \" \u2013 \" & ownerEmail & \" (\" & state & \")\", \"__value\": \"ws-\" & workspaceId & \"-0\"}"
+          },
+          "refId": "workspace"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "allValue": null,
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "wsid",
+        "label": "Workspace ID",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 2,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "wsid",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(\"ws-\" & workspaceId & \"-0\", /^(${workspace:regex}|__none__)$/)].{\"id\": workspaceId}"
+          },
+          "refId": "wsid"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "allValue": null,
+        "regex": "",
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Start-up: where does the time go?",
+      "collapsed": false,
+      "panels": [],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Last start, by phase",
+      "description": "Most recent start in the selected range, one-second precision. Total runs from the start of the Kubernetes phase until the IDE is ready or the post-startup script has finished, whichever is later, which matches the start-up log in the console. The end of the post-startup script is read from an internal message (startupOut closed), as SecurSpaces doesn't log it explicitly. If the most recent start was interrupted or is still running, phases it didn't reach are left empty instead of mixing it with the start before.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase ended\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) - max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) >= 0) and on (pod) (max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "1. Kubernetes: scheduling, volume, images, init containers",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"startup operations phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) - max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase ended\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) >= 0) and on (pod) (max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase ended\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "2. Waiting for the sidecar",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"startup operations ended\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) - max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"startup operations phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) >= 0) and on (pod) (max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"startup operations phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "3. Start-up tasks (incl. start-up scripts)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) - max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Finished running startup scripts\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) >= 0) and on (pod) (max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Finished running startup scripts\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "4. IDE start",
+          "queryType": "instant"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"accept unix /tmp/startupOut\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) - max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) > 0) and on (pod) (max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "5. Post-startup script",
+          "queryType": "instant"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "(((((max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"accept unix /tmp/startupOut\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) > max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) or max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) - max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod)) >= 0) and on (pod) (max_over_time({pod=\"$workspace\", container=\"workspace\"} |= \"Web UI available\"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod) >= max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"kubernetes phase started\" | regexp `workspace \\[(?P<ws>\\d+)\\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (pod))) >= 0",
+          "legendFormat": "Total",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 120,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 84.0
+              },
+              {
+                "color": "red",
+                "value": 108.0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "1. Kubernetes: scheduling, volume, images, init containers"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "2. Waiting for the sidecar"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3. Start-up tasks (incl. start-up scripts)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4. IDE start"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5. Post-startup script"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Total"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "auto"
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Kubernetes phase in detail (current pod)",
+      "description": "From Kubernetes pod timestamps, for the pod that exists now. Slow image pulls and volume attachments show up in the second bar; the start-up timeline below has the details.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(kube_pod_status_scheduled_time{pod=\"$workspace\"} - on (uid) kube_pod_created{pod=\"$workspace\"})",
+          "legendFormat": "Scheduling (finding a node)",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(kube_pod_status_initialized_time{pod=\"$workspace\"} - on (uid) kube_pod_status_scheduled_time{pod=\"$workspace\"})",
+          "legendFormat": "Volume, image pulls and init containers",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(kube_pod_status_ready_time{pod=\"$workspace\"} - on (uid) kube_pod_status_initialized_time{pod=\"$workspace\"})",
+          "legendFormat": "Containers starting until ready",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 42.0
+              },
+              {
+                "color": "red",
+                "value": 54.0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Scheduling (finding a node)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Volume, image pulls and init containers"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Containers starting until ready"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "auto"
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Start-up tasks (last start)",
+      "description": "Tasks SecurSpaces runs in the workspace at each start. UserStartupScriptTask is the start-up script from the template, often the slowest step. A task that runs twice shows its last run only.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"Task: FINISHED\" | regexp `\\] (?P<task>\\w+Task): FINISHED` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (task) - max_over_time({service_name=\"workspace-api\"} |= \"[$wsid]\" |= \"Task STARTED\" | regexp `\\] (?P<task>\\w+Task) STARTED` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [$__range]) by (task)",
+          "legendFormat": "{{task}}",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 30,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 21.0
+              },
+              {
+                "color": "red",
+                "value": 27.0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "auto"
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Time to ready for each start",
+      "description": "Kubernetes time from pod creation to ready, one line per start. Compare starts with each other; the median of other workspaces is in the table at the top.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (uid) (kube_pod_status_ready_time{pod=\"$workspace\"} - on (uid) kube_pod_created{pod=\"$workspace\"})",
+          "legendFormat": "start of pod {{uid}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "stacking": {
+              "mode": "none"
+            },
+            "drawStyle": "points",
+            "pointSize": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Start-up timeline",
+      "description": "Every start-up step in order. Zoom the time range to one start to read it end to end.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{service_name=\"workspace-api\"} |= \"[$wsid]\" |~ \"kubernetes phase|startup operations|Task STARTED|Task: FINISHED|progress measurement\" | line_format `[SecurSpaces] {{ __line__ }}`",
+          "legendFormat": "",
+          "queryType": "range"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{stream=\"kubernetes-events\"} |= \"$workspace\" | json | reason=~\"Scheduled|FailedScheduling|SuccessfulAttachVolume|FailedAttachVolume|FailedMount|Pulling|Pulled|Failed|BackOff|ErrImagePull|Created|Started|SuccessfulCreate\" | line_format \"[Kubernetes] {{.reason}}: {{.msg}}\"",
+          "legendFormat": "",
+          "queryType": "range"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{pod=\"$workspace\", container=\"workspace\"} |~ \"Waiting for sidecar|Sidecar is healthy|Getting startup configuration|Finished running startup scripts|Starting Strong IDE|Web UI available|accept unix /tmp/startupOut\" | line_format \"[Workspace] {{ __line__ }}\"",
+          "legendFormat": "",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 12
+      }
+    },
+    {
+      "type": "row",
+      "title": "Start-up failures for this workspace",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "id": 7
+    },
+    {
+      "type": "logs",
+      "title": "Start-up warnings for this workspace (image pulls, scheduling, volumes)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "description": "Kubernetes warnings while starting this workspace. 'not authorised' or 401 on an image pull usually means the project's registry credential expired or changed.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "range",
+          "expr": "{stream=\"kubernetes-events\"} |= \"$workspace\" | json | type=\"Warning\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox|BackOff\" | line_format \"{{.reason}}: {{.msg}}\""
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "Compared with other workspaces",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 1
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Last start per workspace (seconds)",
+      "description": "The most recent start of each workspace in the selected range, from the recording-rule metrics (starts since 11 Dec 2026). Total runs from the start of the Kubernetes phase until the IDE is ready, plus the post-startup script if there is one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:kubernetes{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:sidecar_wait{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:startup_tasks{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:ide{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$wslist\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (last_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$wslist\"}[$__range])) + on (pod) (max by (pod) (last_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$wslist\"}[$__range])) or max by (pod) (last_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$wslist\"}[$__range])) * 0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kubernetes"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sidecar"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start-up tasks"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IDE"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Post-startup script"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 60
+                    },
+                    {
+                      "color": "red",
+                      "value": 120
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Total",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "pod": 0,
+              "Value #F": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6
+            },
+            "renameByName": {
+              "pod": "Workspace pod",
+              "Value #A": "Kubernetes",
+              "Value #B": "Sidecar",
+              "Value #C": "Start-up tasks",
+              "Value #D": "IDE",
+              "Value #E": "Post-startup script",
+              "Value #F": "Total"
+            }
+          }
+        }
+      ],
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 8
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Start here: is anything wrong?",
+      "url": "/d/ss-overview",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "tooltip": "SecurSpaces overview"
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "securspaces"
+      ],
+      "asDropdown": true,
+      "title": "SecurSpaces dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "name": "Kubernetes lifecycle events",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "loki",
+          "uid": "${DS_LOKI}"
+        },
+        "target": {
+          "refId": "K",
+          "expr": "{stream=\"kubernetes-events\"} |= \"$workspace\" | json | reason=~\"Evicted|OOMKilling|SuccessfulDelete|SuccessfulCreate|Preempting|NodeNotReady|FailedScheduling\" | line_format \"{{.reason}}: {{.msg}}\""
+        }
+      },
+      {
+        "name": "SecurSpaces pauses and resumes",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "loki",
+          "uid": "${DS_LOKI}"
+        },
+        "target": {
+          "refId": "S",
+          "expr": "{service_name=\"central-service\"} |= \"$wsid\" |~ \"InactiveStatusCronJob|Resuming workspace\""
+        }
+      }
+    ]
+  },
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Metrics: kube-state-metrics, cAdvisor, kubelet, node-exporter, and the SecurSpaces recording rules",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Pod logs and Kubernetes events collected by Grafana Alloy",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_SECURSPACES_API",
+      "label": "Infinity",
+      "description": "Optional. Infinity data source with a bearer token for the SecurSpaces API; powers the Project and User filters",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    },
+    {
+      "name": "VAR_PLATFORM_PODS",
+      "type": "constant",
+      "label": "Platform pod name pattern",
+      "value": "release-.*",
+      "description": "Regex for the SecurSpaces platform pods: '<helm release name>-.*'"
+    },
+    {
+      "name": "VAR_SECURSPACES_URL",
+      "type": "constant",
+      "label": "SecurSpaces URL",
+      "value": "https://securspaces.example.com",
+      "description": "Base URL of your SecurSpaces deployment, without a trailing slash"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "11.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "loki",
+      "name": "Loki",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "yesoreyeram-infinity-datasource",
+      "name": "Infinity",
+      "version": ""
+    }
+  ]
+}

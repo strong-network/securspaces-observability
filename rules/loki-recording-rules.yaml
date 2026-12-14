@@ -1,0 +1,37 @@
+groups:
+  - name: securspaces-workspaces
+    interval: 1m
+    rules:
+      - record: securspaces:workspace_stops:idle_1m
+        expr: |
+          count by (pod) (sum by (pod, t) (count_over_time({service_name="central-service"} |= "InactiveStatusCronJob" | regexp `id: (?P<id>\d+)` | label_format pod=`ws-{{.id}}-0` | regexp `time="(?P<t>[0-9T:-]+)Z"` [1m])))
+      - record: securspaces:workspace_stops:other_1m
+        expr: |
+          count by (pod) (sum by (pod, t) (count_over_time({stream="kubernetes-events"} | json | kind="StatefulSet" | reason="SuccessfulDelete" | regexp `Delete Pod (?P<pod>ws-\d+-\d+)` | label_format t=`{{ __timestamp__ | date "2006-01-02T15:04:05" }}` [1m])) unless on (pod, t) sum by (pod, t) (count_over_time({service_name="central-service"} |= "InactiveStatusCronJob" | regexp `id: (?P<id>\d+)` | label_format pod=`ws-{{.id}}-0` | regexp `time="(?P<t>[0-9T:-]+)Z"` [1m])))
+      - record: securspaces:workspace_stops:evicted_1m
+        expr: |
+          sum by (pod) (count_over_time({stream="kubernetes-events"} | json | kind="Pod" | name=~"ws-.*" | label_format pod=`{{.name}}` | reason="Evicted" [1m]))
+      - record: securspaces:workspace_stops:node_1m
+        expr: |
+          sum by (pod) (count_over_time({stream="kubernetes-events"} | json | kind="Pod" | name=~"ws-.*" | label_format pod=`{{.name}}` | reason=~"NodeNotReady|TaintManagerEviction|NodeShutdown|Preempting|Shutdown" [1m]))
+      - record: securspaces:workspace_start_failures_1m
+        expr: |
+          sum by (pod, reason) (count_over_time({stream="kubernetes-events"} | json | kind="Pod" | name=~"ws-.*" | label_format pod=`{{.name}}` | type="Warning" | reason=~"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox" [1m]))
+      - record: securspaces:workspace_start_phase_seconds:kubernetes
+        expr: |
+          (max_over_time({service_name="workspace-api"} |= "kubernetes phase ended" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({service_name="workspace-api"} |= "kubernetes phase started" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0
+      - record: securspaces:workspace_start_phase_seconds:sidecar_wait
+        expr: |
+          (max_over_time({service_name="workspace-api"} |= "startup operations phase started" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({service_name="workspace-api"} |= "kubernetes phase ended" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0
+      - record: securspaces:workspace_start_phase_seconds:startup_tasks
+        expr: |
+          (max_over_time({service_name="workspace-api"} |= "startup operations ended" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({service_name="workspace-api"} |= "startup operations phase started" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0
+      - record: securspaces:workspace_start_phase_seconds:ide
+        expr: |
+          (max_over_time({container="workspace"} |= "Web UI available"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({container="workspace"} |= "Finished running startup scripts"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0
+      - record: securspaces:workspace_start_phase_seconds:post_startup_script
+        expr: |
+          (max_over_time({container="workspace"} |= "accept unix /tmp/startupOut"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({container="workspace"} |= "Web UI available"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0
+      - record: securspaces:workspace_start_seconds:to_ide
+        expr: |
+          (max_over_time({container="workspace"} |= "Web UI available"  | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [1m]) by (pod) - max_over_time({service_name="workspace-api"} |= "kubernetes phase started" | regexp `workspace \[(?P<ws>\d+)\]` | label_format pod=`ws-{{.ws}}-0` | label_format ts=`{{ __timestamp__ | unixEpoch }}` | unwrap ts [30m]) by (pod)) >= 0

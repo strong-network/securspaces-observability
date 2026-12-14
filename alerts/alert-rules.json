@@ -1,0 +1,122 @@
+{
+  "title": "SecurSpaces workspaces",
+  "interval": 60,
+  "rules": [
+    {
+      "uid": "ss-home-disk-85",
+      "title": "Workspace home disk above 85%",
+      "condition": "C",
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "<your-prometheus-uid>",
+          "model": {
+            "refId": "A",
+            "expr": "max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-ws-.*\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-ws-.*\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))",
+            "instant": true,
+            "range": false,
+            "queryType": "instant",
+            "intervalMs": 60000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    0.85
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "for": "10m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "product": "securspaces",
+        "team": "securspaces-ops"
+      },
+      "annotations": {
+        "summary": "Home disk of {{ $labels.pod }} is {{ humanizePercentage $values.A.Value }} full",
+        "description": "The persistent home volume is almost full. Docker, VS Code server installs and builds will start failing. Ask the user to clean up, or increase the disk size."
+      }
+    },
+    {
+      "uid": "ss-image-pull-registry",
+      "title": "Image pulls failing on several workspaces for one registry",
+      "condition": "C",
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 900,
+            "to": 0
+          },
+          "datasourceUid": "<your-loki-uid>",
+          "model": {
+            "refId": "A",
+            "expr": "count by (registry) (sum by (registry, name) (count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"ws-.*\" | msg=~\"(?s).*Failed to pull image.*\" | line_format \"{{.msg}}\" | regexp `Failed to pull image \"(?P<image>[^\"]+)\"` | label_format registry=`{{ regexReplaceAll \"/.*\" .image \"\" }}` [15m])))",
+            "instant": true,
+            "range": false,
+            "queryType": "instant",
+            "intervalMs": 60000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    1.5
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "for": "0s",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "product": "securspaces",
+        "team": "securspaces-ops"
+      },
+      "annotations": {
+        "summary": "Image pulls from {{ $labels.registry }} failing on {{ $values.A.Value }} workspaces",
+        "description": "Several workspaces couldn't pull their image from the same registry in the last 15 minutes. This usually means an expired or changed registry credential in the project."
+      }
+    }
+  ]
+}

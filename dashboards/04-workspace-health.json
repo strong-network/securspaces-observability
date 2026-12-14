@@ -1,0 +1,3356 @@
+{
+  "uid": "ss-workspace-health",
+  "title": "SecurSpaces \u2013 Workspace health",
+  "description": "Running workspaces, restarts, evictions, OOM kills and resource use per workspace. Filter by SecurSpaces project at the top; the project of each workspace comes from the SecurSpaces API.",
+  "tags": [
+    "securspaces"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "securspaces_url",
+        "label": "SecurSpaces URL",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_SECURSPACES_URL}",
+        "current": {
+          "value": "${VAR_SECURSPACES_URL}",
+          "text": "${VAR_SECURSPACES_URL}"
+        }
+      },
+      {
+        "name": "platform_pods",
+        "label": "Platform pod pattern",
+        "type": "constant",
+        "hide": 2,
+        "query": "${VAR_PLATFORM_PODS}",
+        "current": {
+          "value": "${VAR_PLATFORM_PODS}",
+          "text": "${VAR_PLATFORM_PODS}"
+        }
+      },
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "project",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /.*/)].{\"project\": projectName}"
+          },
+          "refId": "project"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "allValue": ".*",
+        "regex": ""
+      },
+      {
+        "name": "user",
+        "label": "User",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 0,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "user",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__no_project__)$/)].{\"user\": ownerEmail}"
+          },
+          "refId": "user"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "allValue": ".*",
+        "regex": ""
+      },
+      {
+        "name": "ws",
+        "label": "Workspaces in scope",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "${DS_SECURSPACES_API}"
+        },
+        "hide": 2,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "ws",
+            "type": "json",
+            "source": "url",
+            "url": "${securspaces_url}/v1/workspace-statuses",
+            "url_options": {
+              "method": "GET"
+            },
+            "parser": "backend",
+            "format": "table",
+            "root_selector": "wsList[$contains(projectName, /^(${project:regex}|__no_project__)$/) and $contains(ownerEmail, /^(${user:regex}|__no_user__)$/)].{\"pod\": \"ws-\" & workspaceId & \"-0\"}"
+          },
+          "refId": "ws"
+        },
+        "definition": "SecurSpaces API /v1/workspace-statuses",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "allValue": null,
+        "regex": ""
+      },
+      {
+        "name": "workspace",
+        "label": "Workspace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(kube_pod_info{pod=~\"$ws\"}, pod)",
+          "refId": "workspace"
+        },
+        "definition": "label_values(kube_pod_info{pod=~\"$ws\"}, pod)",
+        "refresh": 2,
+        "regex": "",
+        "includeAll": true,
+        "multi": true,
+        "allValue": null,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "panels": [],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Running workspaces",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "count(kube_pod_status_phase{pod=~\"$ws\",phase=\"Running\"} == 1) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Pending workspaces",
+      "description": "Workspaces waiting to be scheduled or to pull their image.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "count(kube_pod_status_phase{pod=~\"$ws\",phase=\"Pending\"} == 1) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Above memory reservation",
+      "description": "Workspaces currently using more memory than they reserved (memory request). Workspaces have no memory limit here, so these are the first candidates for eviction on a busy node.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "count((sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",container=\"workspace\"}) / sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",container=\"workspace\",resource=\"memory\"})) > 1) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Container restarts (range)",
+      "description": "Container restarts inside workspace pods. A recreated pod (eviction, node loss) does not count here \u2013 see Evictions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"$ws\"}[$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "OOM kills (range)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(container_oom_events_total{pod=~\"$ws\"}[$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Evictions (range)",
+      "description": "Eviction events for workspace pods, from Kubernetes events in Loki.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | reason=\"Evicted\" | name=~\"$ws\" [$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Failed probes (range)",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | reason=\"Unhealthy\" | name=~\"$ws\" [$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "type": "row",
+      "title": "Resource use per workspace",
+      "collapsed": false,
+      "panels": [],
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU (cores) \u2013 top 10 workspaces",
+      "description": "Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (rate(container_cpu_usage_seconds_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (rate(container_cpu_usage_seconds_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (rate(container_cpu_usage_seconds_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory working set \u2013 top 10 workspaces",
+      "description": "Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Disk writes \u2013 top 10 workspaces",
+      "description": "Write rate per workspace. Ephemeral storage usage itself (for example /strong) isn't collected in this environment yet. Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (rate(container_fs_writes_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (rate(container_fs_writes_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (rate(container_fs_writes_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Network (receive + transmit) \u2013 top 10 workspaces",
+      "description": "Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (rate(container_network_receive_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m]) + rate(container_network_transmit_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (rate(container_network_receive_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m]) + rate(container_network_transmit_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (rate(container_network_receive_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m]) + rate(container_network_transmit_bytes_total{pod=~\"$ws\",pod=~\"$workspace\"}[5m])))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU throttling \u2013 top 10 workspaces",
+      "description": "Share of CPU periods in which the workspace hit its CPU limit. Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m])))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory use vs request \u2013 top 10 workspaces",
+      "description": "Workspaces have no memory limit in this environment, only a request. Above 100% means the workspace uses more than the scheduler reserved for it, which raises the risk of memory-pressure eviction on a busy node. Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}) / sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"memory\"}))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}) / sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"memory\"}))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}) / sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"memory\"}))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Inventory",
+      "collapsed": false,
+      "panels": [],
+      "id": 16,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Workspaces (closest to their memory reservation first)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod, node) (kube_pod_info{pod=~\"$ws\",pod=~\"$workspace\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (kube_pod_container_resource_limits{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"cpu\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}[5m]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (kube_pod_container_status_restarts_total{pod=~\"$ws\",pod=~\"$workspace\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (time() - kube_pod_start_time{pod=~\"$ws\",pod=~\"$workspace\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (container_memory_working_set_bytes{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\"}) / sum by (pod) (kube_pod_container_resource_requests{pod=~\"$ws\",pod=~\"$workspace\",container=\"workspace\",resource=\"memory\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Up for"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory vs request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Memory vs request",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "pod": "Workspace pod",
+              "node": "Node",
+              "Value #B": "CPU limit",
+              "Value #C": "Memory request",
+              "Value #D": "CPU used",
+              "Value #E": "Memory used",
+              "Value #F": "Restarts",
+              "Value #G": "Up for",
+              "Value #H": "Memory vs request"
+            },
+            "indexByName": {
+              "pod": 0,
+              "node": 1,
+              "Value #B": 2,
+              "Value #D": 3,
+              "Value #C": 4,
+              "Value #E": 5,
+              "Value #H": 6,
+              "Value #F": 7,
+              "Value #G": 8
+            }
+          }
+        }
+      ],
+      "id": 17,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 9
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Warning events for workspaces",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$workspace\" | line_format \"{{.reason}} {{.name}}: {{.msg}}\"",
+          "legendFormat": "",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 18,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 9
+      }
+    },
+    {
+      "type": "row",
+      "title": "Disk: home volume of each workspace",
+      "collapsed": false,
+      "panels": [],
+      "id": 19,
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Home disks above 85%",
+      "description": "Workspaces whose home volume is more than 85% full. A full home disk shows up as odd errors: Docker failing to start or pull, VS Code server failing to install. Only running workspaces report usage.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "count((max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))) > 0.85) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 20,
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "Fullest home disks",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(15, (max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.75
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.85
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used (bytes)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Used",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Value #A",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": -1
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "pod": "Workspace pod",
+              "Value #A": "Used",
+              "Value #B": "Used (bytes)",
+              "Value #C": "Size"
+            }
+          }
+        }
+      ],
+      "id": 21,
+      "gridPos": {
+        "x": 6,
+        "y": 54,
+        "w": 18,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Home disk used over time \u2013 top 10 workspaces",
+      "description": "Above the red line (85%) the disk is close to full. A steep rise usually means build output, Docker images or caches. Shows the 10 highest workspaces at each moment, plus the median and 95th percentile of all selected workspaces (dashed). Pick a workspace at the top to see only that one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(10, (max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))))",
+          "legendFormat": "{{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, (max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))))",
+          "legendFormat": "median of all selected workspaces"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, (max by (pod) (label_replace(kubelet_volume_stats_used_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\")) / max by (pod) (label_replace(kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~\"vol-${ws:regex}\"}, \"pod\", \"$1\", \"persistentvolumeclaim\", \"vol-(.*)\"))))",
+          "legendFormat": "95th percentile of all selected workspaces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.85
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open workspace overview",
+              "url": "/d/ss-workspace-troubleshooting?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            },
+            {
+              "title": "Why did this workspace stop?",
+              "url": "/d/ss-why-stopped?var-workspace=${__field.labels.pod}&${__url_time_range}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 22,
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Start-up times (all selected workspaces)",
+      "collapsed": false,
+      "panels": [],
+      "id": 23,
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Starts (range)",
+      "description": "Workspace starts recorded since the recording rules went live (11 Dec 2026).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(count_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 24,
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Median start-up time",
+      "description": "Median across workspaces of their average start in the range: from the start of the Kubernetes phase until the IDE is ready and the post-startup script has finished.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, (avg_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) + on (pod) (avg_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]) or avg_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) * 0)))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 45
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 25,
+      "gridPos": {
+        "x": 4,
+        "y": 71,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "95th percentile start-up time",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, (avg_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) + on (pod) (avg_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]) or avg_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) * 0)))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 26,
+      "gridPos": {
+        "x": 8,
+        "y": 71,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Slowest start",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max((max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) + on (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]) or max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) * 0)))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 27,
+      "gridPos": {
+        "x": 12,
+        "y": 71,
+        "w": 4,
+        "h": 5
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Where start-up time goes (average per start)",
+      "description": "Average duration of each phase across all starts in the range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "avg(avg_over_time(securspaces:workspace_start_phase_seconds:kubernetes{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "1. Kubernetes: scheduling, volume, images, init containers",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "avg(avg_over_time(securspaces:workspace_start_phase_seconds:sidecar_wait{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "2. Waiting for the sidecar",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "avg(avg_over_time(securspaces:workspace_start_phase_seconds:startup_tasks{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "3. Start-up tasks (incl. start-up scripts)",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "avg(avg_over_time(securspaces:workspace_start_phase_seconds:ide{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "4. IDE start",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "avg(avg_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "5. Post-startup script (workspaces that have one)",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 42.0
+              },
+              {
+                "color": "red",
+                "value": 54.0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "1. Kubernetes: scheduling, volume, images, init containers"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "2. Waiting for the sidecar"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3. Start-up tasks (incl. start-up scripts)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4. IDE start"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5. Post-startup script (workspaces that have one)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "auto"
+      },
+      "id": 28,
+      "gridPos": {
+        "x": 16,
+        "y": 71,
+        "w": 8,
+        "h": 10
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Start-up time over time",
+      "description": "For each hour: start-up times of the workspaces that started in that hour. Gaps mean no starts.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.5, (max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) + on (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[1h]) or max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) * 0)))",
+          "legendFormat": "median"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "quantile(0.95, (max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) + on (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[1h]) or max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) * 0)))",
+          "legendFormat": "95th percentile"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max((max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) + on (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[1h]) or max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[1h]) * 0)))",
+          "legendFormat": "slowest"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 29,
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "w": 16,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Slowest starts (range)",
+      "description": "Workspaces with the slowest start in the range, with the slowest value of each phase. A long Kubernetes phase points to image pulls or volumes; a long post-startup script to the template's script.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "topk(15, (max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) + on (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]) or max_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]) * 0)))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (max_over_time(securspaces:workspace_start_phase_seconds:kubernetes{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (max_over_time(securspaces:workspace_start_phase_seconds:startup_tasks{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (pod) (max_over_time(securspaces:workspace_start_phase_seconds:post_startup_script{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (pod) (count_over_time(securspaces:workspace_start_seconds:to_ide{pod=~\"$ws\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kubernetes"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start-up tasks"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Post-startup script"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest start"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 60
+                    },
+                    {
+                      "color": "red",
+                      "value": 120
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Slowest start",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge"
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "Value #A",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": -1
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "pod": "Workspace pod",
+              "Value #A": "Slowest start",
+              "Value #B": "Kubernetes",
+              "Value #C": "Start-up tasks",
+              "Value #D": "Post-startup script",
+              "Value #E": "Starts"
+            }
+          }
+        }
+      ],
+      "id": 30,
+      "gridPos": {
+        "x": 16,
+        "y": 81,
+        "w": 24,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Start-up failures (all selected workspaces)",
+      "collapsed": false,
+      "panels": [],
+      "id": 31,
+      "gridPos": {
+        "x": 0,
+        "y": 89,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Failed start events (range)",
+      "description": "Kubernetes warnings while starting workspaces: image pulls, scheduling, volumes. One failed start usually produces several events.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" [$__range])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 32,
+      "gridPos": {
+        "x": 0,
+        "y": 90,
+        "w": 6,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failed start events by cause (per 5 min)",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" |~ \"(?i)401|unauthori[sz]ed|failed to authorize|denied\" [5m]))",
+          "legendFormat": "Image pull: not authorised (registry credential)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" |~ \"(?i)not found|manifest unknown\" [5m]))",
+          "legendFormat": "Image pull: image or tag not found"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" | reason=\"FailedScheduling\" [5m]))",
+          "legendFormat": "No node with enough resources"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" | reason=~\"FailedMount|FailedAttachVolume\" [5m]))",
+          "legendFormat": "Volume could not be attached or mounted"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum(count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" !~ \"(?i)401|unauthori[sz]ed|failed to authorize|denied|not found|manifest unknown\" | reason!~\"FailedScheduling|FailedMount|FailedAttachVolume\" [5m]))",
+          "legendFormat": "Other"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "p99"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 33,
+      "gridPos": {
+        "x": 6,
+        "y": 90,
+        "w": 18,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "Image pull failures by registry (range)",
+      "description": "Several workspaces failing on the same registry at the same time usually means one problem: an expired or changed registry credential in the project, not separate user problems.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "sum by (registry, image) (count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | msg=~\"(?s).*Failed to pull image.*\" | line_format \"{{.msg}}\" | regexp `Failed to pull image \"(?P<image>[^\"]+)\"` | label_format registry=`{{ regexReplaceAll \"/.*\" .image \"\" }}` [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "count by (registry, image) (sum by (registry, image, name) (count_over_time({stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | msg=~\"(?s).*Failed to pull image.*\" | line_format \"{{.msg}}\" | regexp `Failed to pull image \"(?P<image>[^\"]+)\"` | label_format registry=`{{ regexReplaceAll \"/.*\" .image \"\" }}` [$__range])))",
+          "legendFormat": "",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workspace pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workspace overview",
+                    "url": "/d/ss-workspace-troubleshooting?var-workspace=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "Why did this workspace stop?",
+                    "url": "/d/ss-why-stopped?var-workspace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Workspaces affected",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {}
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "registry": "Registry",
+              "image": "Image",
+              "Value #A": "Failure events",
+              "Value #B": "Workspaces affected"
+            }
+          }
+        }
+      ],
+      "id": 34,
+      "gridPos": {
+        "x": 0,
+        "y": 98,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Start-up failure events",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "expr": "{stream=\"kubernetes-events\"} | json | type=\"Warning\" | name=~\"$ws\" | reason=~\"Failed|ErrImagePull|ImagePullBackOff|InspectFailed|FailedScheduling|FailedMount|FailedAttachVolume|FailedCreatePodSandBox\" | line_format \"{{.reason}} {{.name}}: {{.msg}}\"",
+          "legendFormat": "",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 35,
+      "gridPos": {
+        "x": 0,
+        "y": 105,
+        "w": 24,
+        "h": 9
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Start here: is anything wrong?",
+      "url": "/d/ss-overview",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "tooltip": "SecurSpaces overview"
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "securspaces"
+      ],
+      "asDropdown": true,
+      "title": "SecurSpaces dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Metrics: kube-state-metrics, cAdvisor, kubelet, node-exporter, and the SecurSpaces recording rules",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Pod logs and Kubernetes events collected by Grafana Alloy",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_SECURSPACES_API",
+      "label": "Infinity",
+      "description": "Optional. Infinity data source with a bearer token for the SecurSpaces API; powers the Project and User filters",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    },
+    {
+      "name": "VAR_PLATFORM_PODS",
+      "type": "constant",
+      "label": "Platform pod name pattern",
+      "value": "release-.*",
+      "description": "Regex for the SecurSpaces platform pods: '<helm release name>-.*'"
+    },
+    {
+      "name": "VAR_SECURSPACES_URL",
+      "type": "constant",
+      "label": "SecurSpaces URL",
+      "value": "https://securspaces.example.com",
+      "description": "Base URL of your SecurSpaces deployment, without a trailing slash"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "11.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "loki",
+      "name": "Loki",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "yesoreyeram-infinity-datasource",
+      "name": "Infinity",
+      "version": ""
+    }
+  ]
+}
