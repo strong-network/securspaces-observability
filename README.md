@@ -4,6 +4,12 @@ Example dashboards, recording rules and alert rules for monitoring a Citrix Secu
 troubleshooting its workspaces. They're examples: adapt them to your environment. Citrix doesn't support them as
 part of the product.
 
+## Dashboard examples
+![Overview dashboard](docs/overview.png)
+
+![Workspace health dashboard](docs/workspace-health.png)
+
+
 For the approach behind them, see [Monitor workspaces and the platform](https://docs.citrix.com/us/en/securspaces/administer/operations/monitoring.html)
 in the SecurSpaces documentation.
 
